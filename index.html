@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego: Presente Simple</title>
+    <style>
+        :root {
+            --dark-bg: #1a1a1a;
+            --dark-card: #242424;
+            --text-primary: #f0f0f0;
+            --text-instructions: #c5c5c5;
+            --accent-color: #007bff;
+            --accent-hover: #0056b3;
+            --success-bg: #1e4620;
+            --success-text: #a7d7a9;
+            --failure-bg: #5a1d1d;
+            --failure-text: #f5b5b5;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .game-container {
+            background-color: var(--dark-card);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        .question-area h2 {
+            font-size: 1.8em;
+            color: var(--text-primary);
+            margin-top: 0;
+        }
+        .question-area .sentence {
+            font-size: 1.3em;
+            color: var(--text-instructions);
+            min-height: 60px;
+        }
+        .answer-area input {
+            width: 80%;
+            padding: 12px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 2px solid #555;
+            background-color: #333;
+            color: var(--text-primary);
+            font-size: 1.2em;
+            text-align: center;
+        }
+        .answer-area input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        .button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 85%;
+        }
+        .button:hover {
+            background-color: var(--accent-hover);
+        }
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            min-height: 25px;
+            visibility: hidden; /* Oculto por defecto */
+        }
+        .feedback.correct {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            visibility: visible;
+        }
+        .feedback.incorrect {
+            background-color: var(--failure-bg);
+            color: var(--failure-text);
+            visibility: visible;
+        }
+        .score {
+            margin-top: 20px;
+            font-size: 1.1em;
+            color: var(--text-instructions);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="game-start">
+        <h2>Juego de Gramática</h2>
+        <p class="sentence" style="min-height: auto;">Pon a prueba tus conocimientos de inglés con esta trivia de Presente Simple.</p>
+        <button class="button" onclick="startGame()">¡Empezar!</button>
+    </div>
+
+    <div class="game-container" id="game-area" style="display: none;">
+        <div class="question-area">
+            <h2>Completa la oración</h2>
+            <p id="sentence-text" class="sentence"></p>
+        </div>
+        <div class="answer-area">
+            <input type="text" id="answer-input" placeholder="Escribe el verbo aquí">
+            <button class="button" id="check-btn" onclick="checkAnswer()">Verificar</button>
+        </div>
+        <div class="feedback" id="feedback-message"></div>
+        <div class="score" id="score-display">Puntaje: 0</div>
+    </div>
+
+    <script>
+        // --- BANCO DE PREGUNTAS ---
+        // Puedes agregar o cambiar las preguntas fácilmente aquí
+        const questions = [
+            { sentence: "She _____ (to work) in a big office.", answer: "works" },
+            { sentence: "They _____ (to play) football on weekends.", answer: "play" },
+            { sentence: "He _____ (to watch) movies every night.", answer: "watches" },
+            { sentence: "We _____ (to study) English together.", answer: "study" },
+            { sentence: "The cat _____ (to sleep) on the sofa.", answer: "sleeps" },
+            { sentence: "I _____ (to go) to the gym in the morning.", answer: "go" },
+            { sentence: "You _____ (to speak) French very well.", answer: "speak" },
+            { sentence: "It _____ (to rain) a lot in winter.", answer: "rains" },
+            { sentence: "My mother _____ (to cook) delicious food.", answer: "cooks" },
+            { sentence: "The students _____ (to do) their homework.", answer: "do" }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const gameStartDiv = document.getElementById('game-start');
+        const gameAreaDiv = document.getElementById('game-area');
+        const sentenceText = document.getElementById('sentence-text');
+        const answerInput = document.getElementById('answer-input');
+        const checkBtn = document.getElementById('check-btn');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const scoreDisplay = document.getElementById('score-display');
+
+        function startGame() {
+            gameStartDiv.style.display = 'none';
+            gameAreaDiv.style.display = 'block';
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+            updateScore();
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                sentenceText.textContent = questions[currentQuestionIndex].sentence;
+                answerInput.value = '';
+                feedbackMessage.style.visibility = 'hidden';
+                answerInput.focus();
+            } else {
+                // Fin del juego
+                sentenceText.textContent = "¡Trivia completada!";
+                answerInput.style.display = 'none';
+                checkBtn.textContent = 'Jugar de Nuevo';
+                checkBtn.onclick = startGame;
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = answerInput.value.trim().toLowerCase();
+            const correctAnswer = questions[currentQuestionIndex].answer.toLowerCase();
+
+            if (userAnswer === correctAnswer) {
+                feedbackMessage.textContent = '¡Correcto!';
+                feedbackMessage.className = 'feedback correct';
+                score++;
+                updateScore();
+            } else {
+                feedbackMessage.textContent = `Incorrecto. La respuesta era: ${correctAnswer}`;
+                feedbackMessage.className = 'feedback incorrect';
+            }
+            
+            // Pasa a la siguiente pregunta después de un momento
+            currentQuestionIndex++;
+            setTimeout(showQuestion, 2000); // Espera 2 segundos antes de mostrar la siguiente
+        }
+
+        function updateScore() {
+            scoreDisplay.textContent = `Puntaje: ${score}`;
+        }
+
+        // Permite presionar Enter para verificar
+        answerInput.addEventListener('keyup', function(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+    </script>
+</body>
+</html>
